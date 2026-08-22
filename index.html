@@ -28,6 +28,11 @@
   .dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 0 rgba(39,224,192,.6);animation:pp 1.8s infinite}
   @keyframes pp{0%{box-shadow:0 0 0 0 rgba(39,224,192,.55)}70%{box-shadow:0 0 0 10px rgba(39,224,192,0)}100%{box-shadow:0 0 0 0 rgba(39,224,192,0)}}
 
+  .banner{border-radius:14px;padding:14px 18px;margin:14px 0 0;font-size:13.5px;font-weight:600;display:none;align-items:center;gap:10px;line-height:1.55}
+  .banner.show{display:flex}
+  .banner.warn{background:rgba(255,180,84,.12);border:1px solid rgba(255,180,84,.4);color:var(--warn)}
+  .banner.bad{background:rgba(255,107,157,.12);border:1px solid rgba(255,107,157,.4);color:var(--pink)}
+
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0 8px}
   .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;backdrop-filter:blur(8px);position:relative;overflow:hidden}
   .kpi::before{content:"";position:absolute;inset:0 auto auto 0;width:3px;height:100%;background:var(--grad)}
@@ -36,6 +41,10 @@
   .kpi .unit{font-size:13px;color:var(--dim);font-weight:600;margin-left:3px}
   .kpi .sub{font-size:11.5px;color:var(--dim);margin-top:4px}
   .up{color:var(--pink);font-weight:700}.down{color:var(--accent2);font-weight:700}.neu{color:var(--dim);font-weight:700}
+  .kpi.hero{grid-column:span 2;background:linear-gradient(160deg,rgba(91,140,255,.16),rgba(39,224,192,.06))}
+  .kpi.hero::before{width:5px}
+  .kpi.hero .val{font-size:40px}
+  .kpi.hero .lab{font-size:13px}
 
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 14px;backdrop-filter:blur(8px)}
@@ -46,16 +55,14 @@
   .chart-box{position:relative;height:260px}
   .chart-box.tall{height:300px}
 
-  form.add{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
-  form.add label{font-size:12px;color:var(--dim);font-weight:600;display:block;margin-bottom:6px}
-  form.add input{width:100%;background:#0c1226;border:1px solid var(--line);border-radius:11px;padding:11px 13px;color:var(--txt);font-size:15px;font-family:inherit}
-  form.add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,140,255,.18)}
+  .srcbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);padding:11px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:14px}
+  .srcbar a{color:var(--accent);text-decoration:none;font-weight:700}
+  .srcbar button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+  .srcbar button:active{transform:scale(.96)}
+
   .btn{background:var(--grad);color:#04122a;border:none;border-radius:11px;padding:12px 22px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;transition:transform .12s}
   .btn:active{transform:scale(.96)}
   .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:600;padding:9px 16px;font-size:13px}
-  .hint{font-size:11.5px;color:var(--dim);margin-top:10px}
-  .hint b{color:var(--warn)}
-  .msg{font-size:13px;margin-top:10px;font-weight:600;min-height:18px}
   .rangebar{display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;color:var(--dim);font-size:13.5px}
   .rangebar .lbl{font-weight:600}
   .rangebar .sel{position:relative;display:inline-flex;align-items:center}
@@ -80,15 +87,13 @@
   th{color:var(--dim);font-weight:600;font-size:12px;text-align:right}
   th:first-child,td:first-child{text-align:left}
   tbody tr:hover{background:rgba(91,140,255,.06)}
-  td .new{font-size:10px;color:var(--accent2);margin-left:5px}
   .tbl-wrap{max-height:330px;overflow:auto}
   .row-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
   footer{text-align:center;color:var(--dim);font-size:12px;margin-top:34px;line-height:1.8}
   @media(max-width:760px){
     .kpis{grid-template-columns:1fr 1fr}
+    .kpi.hero{grid-column:1/-1}
     .grid{grid-template-columns:1fr}
-    form.add{grid-template-columns:1fr 1fr}
-    form.add .btn{grid-column:1/-1}
   }
 </style>
 </head>
@@ -105,19 +110,16 @@
     <span class="pulse"><span class="dot"></span><span id="liveTxt">資料即時運算中</span></span>
   </header>
 
+  <div id="staleBanner" class="banner bad"></div>
+  <div id="anomalyBanner" class="banner warn"></div>
+
   <section class="kpis" id="kpis"></section>
 
-  <!-- 資料來源：Notion -->
-  <section class="panel full" style="margin-top:18px">
-    <h3>🔗 資料來源：Notion</h3>
-    <p class="desc">這個頁面會自動讀取你的 Notion「電表紀錄」資料庫。要新增或修改紀錄，請在 Notion 操作（手機、電腦都能編輯且自動同步），回來按「重新整理」即更新。</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <a class="btn" href="https://app.notion.com/p/103e030c785f48bb8ccaa4b22a3d0c79" target="_blank" rel="noopener">在 Notion 編輯 ↗</a>
-      <button class="btn ghost" id="refreshBtn">🔄 重新整理</button>
-      <span class="msg" id="srcStatus" style="margin:0"></span>
-    </div>
-    <p class="hint" id="setupHint"></p>
-  </section>
+  <div class="srcbar" id="srcBar">
+    <span id="srcStatus">讀取中…</span>
+    <a href="https://app.notion.com/p/103e030c785f48bb8ccaa4b22a3d0c79" target="_blank" rel="noopener">在 Notion 編輯 ↗</a>
+    <button id="refreshBtn">🔄 重新整理</button>
+  </div>
 
   <!-- 顯示區間 -->
   <section class="panel full" style="margin-top:16px">
@@ -136,13 +138,8 @@
 
   <div class="grid">
     <div class="panel">
-      <h3>💰 每月電費趨勢 <span class="tag">NT$</span></h3>
-      <p class="desc">每個月的電費金額變化</p>
-      <div class="chart-box"><canvas id="c_cost"></canvas></div>
-    </div>
-    <div class="panel">
       <h3>🔌 每月用電度數 <span class="tag">kWh</span></h3>
-      <p class="desc">每個月實際用掉的度數</p>
+      <p class="desc">每個月實際用掉的度數（滑鼠移到柱狀上可看電費；淺灰色＝資料不完整的月份）</p>
       <div class="chart-box"><canvas id="c_kwh"></canvas></div>
     </div>
     <div class="panel">
@@ -150,15 +147,10 @@
       <p class="desc">每次抄表區間的日均用電，看用電習慣</p>
       <div class="chart-box"><canvas id="c_avg"></canvas></div>
     </div>
-    <div class="panel">
-      <h3>📊 電表讀數累積 <span class="tag">總表</span></h3>
-      <p class="desc">電表數字隨時間累積上升曲線</p>
-      <div class="chart-box"><canvas id="c_cum"></canvas></div>
-    </div>
     <div class="panel full">
-      <h3>🇹🇼 與台灣住宅平均用電比較 <span class="tag">統計</span></h3>
-      <p class="desc">你的每月用電度數 vs 全台每戶平均（2025：年均 345 度／非夏月 308 度／夏月 6–9 月 418 度）。單人租屋通常遠低於全戶平均。</p>
-      <div class="chart-box tall"><canvas id="c_tw"></canvas></div>
+      <h3>📆 與去年同月比較 <span class="tag">kWh</span></h3>
+      <p class="desc">今年 vs 去年同一個月的用電量，排除季節因素看真實變化趨勢</p>
+      <div class="chart-box tall"><canvas id="c_yoy"></canvas></div>
     </div>
   </div>
 
@@ -176,23 +168,22 @@
   </section>
 
   <footer>
-    電費脈動 · 結算週期 每月1號~下月1號 · 每度電價 NT$5<br>
-    台灣平均用電數據來源：台灣電力公司 電價知識專區
+    電費脈動 · 結算週期 每月1號~下月1號 · 每度電價 NT$5
   </footer>
 </div>
 
 <script>
 const RATE = 5;            // 每度電價
-const TW_AVG = 345, TW_OFF = 308, TW_SUMMER = 418;  // 台灣每戶每月平均用電(度)
 
-// ★★ 把你的 Cloudflare Worker 網址貼在這裡（設定教學見另附文件）。留空則顯示內建快照。★★
+// ★★ Cloudflare Worker 網址（設定教學見另附文件）。★★
 const WORKER_URL = "https://holy-dream-0ab2.luowenjie0319.workers.dev";
 
-// === 基礎資料（你的 161 筆 Excel 紀錄，[日期, 電表數字]）===
+// === 離線備援快照（Worker 讀取失敗時使用，[日期, 電表數字]）===
 const BASE = [["2024-05-20",2244.4],["2024-05-31",2332.4],["2024-06-30",2564.4],["2024-07-31",2857.0],["2024-08-19",2985.8],["2024-08-20",2992.0],["2024-08-25",3032.0],["2024-08-26",3039.6],["2024-08-27",3047.1],["2024-08-28",3052.8],["2024-08-29",3062.6],["2024-08-30",3069.5],["2024-09-01",3085.6],["2024-09-02",3096.0],["2024-09-03",3104.2],["2024-09-05",3118.7],["2024-09-08",3129.4],["2024-09-09",3136.0],["2024-09-10",3141.0],["2024-09-11",3147.9],["2024-09-12",3154.4],["2024-09-16",3184.1],["2024-09-19",3206.1],["2024-09-21",3221.2],["2024-09-22",3223.9],["2024-09-25",3244.3],["2024-09-26",3252.2],["2024-09-29",3280.9],["2024-09-30",3286.2],["2024-10-01",3295.4],["2024-10-02",3302.3],["2024-10-03",3309.2],["2024-10-10",3323.6],["2024-10-13",3339.6],["2024-10-16",3353.0],["2024-10-17",3358.4],["2024-10-20",3381.8],["2024-10-21",3388.0],["2024-10-30",3427.9],["2024-11-01",3444.3],["2024-11-13",3502.1],["2024-11-30",3594.4],["2024-12-18",3701.5],["2024-12-19",3708.2],["2024-12-20",3723.2],["2024-12-21",3728.6],["2024-12-25",3760.0],["2024-12-26",3766.7],["2024-12-27",3774.7],["2025-01-01",3815.8],["2025-01-08",3863.3],["2025-01-09",3872.4],["2025-01-13",3906.8],["2025-01-19",3962.8],["2025-01-23",3985.2],["2025-01-25",3999.4],["2025-01-31",4005.7],["2025-02-02",4019.8],["2025-02-06",4045.8],["2025-02-11",4075.8],["2025-02-16",4111.8],["2025-02-17",4117.2],["2025-02-18",4121.4],["2025-02-25",4153.6],["2025-03-01",4179.5],["2025-03-06",4206.4],["2025-03-17",4271.8],["2025-03-18",4277.6],["2025-03-20",4288.8],["2025-03-24",4316.0],["2025-03-28",4337.0],["2025-04-01",4354.5],["2025-04-07",4400.5],["2025-04-10",4414.1],["2025-04-11",4419.7],["2025-04-13",4427.2],["2025-04-14",4431.9],["2025-04-15",4437.0],["2025-04-16",4441.0],["2025-04-17",4446.5],["2025-04-20",4468.0],["2025-04-21",4474.1],["2025-04-23",4484.6],["2025-04-24",4492.1],["2025-05-01",4500.7],["2025-05-05",4524.2],["2025-05-06",4530.3],["2025-05-07",4535.5],["2025-05-08",4539.7],["2025-05-09",4546.0],["2025-05-14",4566.5],["2025-05-18",4594.1],["2025-05-21",4611.5],["2025-05-23",4627.0],["2025-05-24",4636.1],["2025-05-25",4643.3],["2025-06-01",4673.5],["2025-06-10",4739.8],["2025-06-15",4772.1],["2025-06-17",4783.7],["2025-06-24",4839.7],["2025-06-28",4870.2],["2025-07-01",4894.0],["2025-07-02",4900.9],["2025-07-12",4967.2],["2025-07-13",4971.1],["2025-07-19",5012.5],["2025-07-21",5029.0],["2025-07-23",5038.3],["2025-08-01",5099.4],["2025-08-08",5137.2],["2025-08-19",5211.9],["2025-08-20",5218.5],["2025-08-24",5248.9],["2025-09-01",5304.2],["2025-09-04",5324.8],["2025-09-08",5356.3],["2025-09-10",5371.2],["2025-09-11",5378.3],["2025-09-13",5391.1],["2025-09-14",5393.8],["2025-09-23",5455.1],["2025-09-24",5461.6],["2025-09-29",5490.0],["2025-10-01",5503.4],["2025-10-04",5521.5],["2025-10-15",5587.5],["2025-10-17",5603.5],["2025-10-19",5612.5],["2025-10-23",5630.8],["2025-11-01",5670.5],["2025-11-05",5690.1],["2025-11-20",5763.0],["2025-12-01",5825.4],["2025-12-17",5915.3],["2025-12-26",5960.6],["2026-01-01",5989.8],["2026-01-10",6050.8],["2026-01-11",6056.6],["2026-01-12",6065.2],["2026-01-13",6071.6],["2026-01-14",6077.4],["2026-01-15",6083.3],["2026-01-19",6103.0],["2026-01-22",6124.0],["2026-02-01",6183.9],["2026-02-10",6244.2],["2026-02-14",6268.1],["2026-02-21",6277.0],["2026-02-28",6320.0],["2026-03-01",6327.2],["2026-04-01",6495.5],["2026-04-20",6585.1],["2026-04-22",6598.5],["2026-04-26",6617.4],["2026-05-01",6640.2],["2026-05-24",6758.5],["2026-05-28",6782.6],["2026-05-29",6789.1],["2026-05-31",6804.3],["2026-06-01",6809.6]];
 
 const $=id=>document.getElementById(id);
 const fmt=(n,d=0)=>n.toLocaleString("zh-TW",{minimumFractionDigits:d,maximumFractionDigits:d});
+const daysInMonth=m=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo,0).getDate();};
 
 let LIVE = null;  // 從 Notion 取得的資料 [{d,r}]；null 表示用內建快照 BASE
 
@@ -227,6 +218,39 @@ function monthly(data){
   }
   return [...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1)
     .map(([k,v])=>({m:k,kwh:+v.kwh.toFixed(1),amt:+v.amt.toFixed(0),days:v.days,avg:v.days>0?+(v.kwh/v.days).toFixed(2):0}));
+}
+
+// 逐日序列（供近7天/近90天異常偵測用），同樣用按日精算的邏輯，只是 key 換成日期
+function dailySeries(data){
+  const m=new Map();
+  for(const x of data){
+    if(x.deg<=0||x.days<=0) continue;
+    const perKwh=x.deg/x.days;
+    const prevMs=Date.parse(x.d)-x.days*864e5;
+    for(let i=0;i<x.days;i++){
+      const k=new Date(prevMs+i*864e5).toISOString().slice(0,10);
+      m.set(k,(m.get(k)||0)+perKwh);
+    }
+  }
+  return m;
+}
+
+// 近7天日均 vs 近90天日均，高出30%以上視為異常
+function checkAnomaly(data){
+  const daily=dailySeries(data);
+  const dates=[...daily.keys()].sort();
+  if(dates.length<21) return null; // 資料太少不判斷
+  const lastMs=Date.parse(dates[dates.length-1]);
+  const win=n=>{let s=0,c=0;for(let i=0;i<n;i++){const k=new Date(lastMs-i*864e5).toISOString().slice(0,10);if(daily.has(k)){s+=daily.get(k);c++;}}return c?s/c:null;};
+  const a7=win(7), a90=win(90);
+  if(a7==null||a90==null||a90<=0) return null;
+  const pct=Math.round((a7/a90-1)*100);
+  return pct>=30 ? {a7,a90,pct} : null;
+}
+
+// 抓出電表數字比前一筆低的異常讀數（可能是輸入錯誤，這段區間會被 monthly() 忽略不列入統計）
+function checkBadReadings(data){
+  return data.filter(x=>x.deg<0);
 }
 
 let charts={};
@@ -266,24 +290,59 @@ function render(){
   const endB=new Date(Date.UTC(ey,em,1)).toISOString().slice(0,10);
   const fdata=data.filter(x=>x.d>=rs+"-01" && x.d<=endB);
 
-  // KPIs（以最新「完整結算月」為主 + 相較前月；不受顯示區間影響）
+  // 異常提醒（近7天日均飆高 / 電表讀數異常降低）——不受顯示區間影響，看全部資料
+  const anomaly=checkAnomaly(data);
+  const abEl=$("anomalyBanner");
+  if(anomaly){
+    abEl.className="banner warn show";
+    abEl.innerHTML=`⚡ 近7天日均用電 ${fmt(anomaly.a7,1)} 度，比近90天平均 ${fmt(anomaly.a90,1)} 度高出 ${anomaly.pct}%，檢查一下是不是有電器忘了關。`;
+  }else{
+    abEl.className="banner warn"; abEl.innerHTML="";
+  }
+  const badR=checkBadReadings(data);
+  if(badR.length){
+    const b=badR[badR.length-1];
+    abEl.className="banner bad show";
+    abEl.innerHTML=(anomaly?abEl.innerHTML+"<br>":"")+`⚠️ 偵測到異常讀數：${b.d} 這筆電表數字比前一筆低，可能是輸入錯誤，這段區間已被忽略、未列入統計，建議去 Notion 檢查。`;
+  }
+
+  // KPIs（以最新一個月為主 + 相較前月；不受顯示區間影響）
   const cur=mon[mon.length-1], prev=mon[mon.length-2];
   const mLabel=cur?`${cur.m.slice(0,4)}年${+cur.m.slice(5,7)}月`:"—";
-  // 變化說明：用電/電費/日均「變多」是紅(up)、「變少」是綠(down)
+  const totalD=cur?daysInMonth(cur.m):0;
+  const isPartial=cur? cur.days<totalD-1 : false;               // 本月還沒結算完
+  const estKwh=cur? (isPartial? +(cur.avg*totalD).toFixed(0) : cur.kwh) : 0;
+  const estAmt=cur? +(estKwh*RATE).toFixed(0) : 0;
+
   function delta(c,p,unit){
     if(p==null||p===0) return `<span class="neu">— 無前月可比</span>`;
     const d=+(c-p).toFixed(unit==="度/日"?2:0), pct=Math.round((c-p)/p*100);
     const cls=d>0?"up":(d<0?"down":"neu"), arr=d>0?"▲ 變多":(d<0?"▼ 變少":"持平");
     return `<span class="${cls}">${arr} ${fmt(Math.abs(d),unit==="度/日"?2:0)}${unit}（${d>0?"+":""}${pct}%）</span> vs 前月`;
   }
-  const twPct=cur?Math.round(cur.kwh/TW_AVG*100):0;
-  const days=cur?cur.days:0;
+
+  // 較去年同月
+  const byM=new Map(mon.map(x=>[x.m,x.kwh]));
+  let yoyVal="—", yoySub="去年同月無資料", yoyCls="neu";
+  if(cur){
+    const [cy,cm]=cur.m.split("-").map(Number);
+    const key=(cy-1)+"-"+String(cm).padStart(2,"0");
+    if(byM.has(key)){
+      const py=byM.get(key);
+      const pct=Math.round((estKwh-py)/py*100);
+      yoyVal=(pct>0?"+":"")+pct+"%";
+      yoySub=`vs 去年${cm}月 ${fmt(py,0)}度`;
+      yoyCls=pct>0?"up":(pct<0?"down":"neu");
+    }
+  }
+
   $("kpis").innerHTML=[
-    [`本月用電 · ${mLabel}`, cur?fmt(cur.kwh,0):"—","度", cur?`本期 ${days} 天（1號~1號）`:""],
-    [`本月電費 · ${mLabel}`, cur?fmt(cur.amt,0):"—","元", `每度 NT$${RATE}`],
-    ["日均用電 · 較前月", cur?fmt(cur.avg,1):"—","度/日", cur?delta(cur.avg,prev?prev.avg:null,"度/日"):""],
-    ["本月 vs 全台平均", cur?twPct:"—","%", `全台每戶年均 ${TW_AVG} 度`]
-  ].map(k=>`<div class="kpi"><div class="lab">${k[0]}</div><div class="val">${k[1]}<span class="unit">${k[2]}</span></div><div class="sub">${k[3]}</div></div>`).join("");
+    {cls:"hero", lab:`本月電費${isPartial?"（估）":""} · ${mLabel}`, val:cur?fmt(estAmt,0):"—", unit:"元",
+     sub:cur?(isPartial?`已過 ${cur.days}/${totalD} 天 · 目前實際 ${fmt(cur.amt,0)} 元`:`本期 ${totalD} 天已結算`):""},
+    {cls:"", lab:`本月用電${isPartial?"（估）":""}`, val:cur?fmt(estKwh,0):"—", unit:"度", sub:`每度 NT$${RATE}`},
+    {cls:"", lab:"日均用電 · 較前月", val:cur?fmt(cur.avg,1):"—", unit:"度/日", sub:cur?delta(cur.avg,prev?prev.avg:null,"度/日"):""},
+    {cls:"", lab:"較去年同月", val:cur?`<span class="${yoyCls}">${yoyVal}</span>`:"—", unit:"", sub:yoySub}
+  ].map(k=>`<div class="kpi ${k.cls}"><div class="lab">${k.lab}</div><div class="val">${k.val}<span class="unit">${k.unit}</span></div><div class="sub">${k.sub}</div></div>`).join("");
 
   // 表格（依顯示區間）
   $("cnt").textContent=fdata.length;
@@ -294,11 +353,10 @@ function render(){
 
   const mlabels=fmon.map(x=>x.m);
   const dpts=fdata.filter(x=>x.days>0);
-  drawLine("c_cost",mlabels,fmon.map(x=>x.amt),"電費 (元)",C.warn);
-  drawBar("c_kwh",mlabels,fmon.map(x=>x.kwh),"用電 (度)",C.acc);
+  const incomplete=fmon.map(x=>x.days<daysInMonth(x.m)-2);
+  drawKwh(mlabels,fmon.map(x=>x.kwh),fmon.map(x=>x.amt),incomplete);
   drawLine("c_avg",dpts.map(x=>x.d),dpts.map(x=>x.avg),"日均 (度)",C.acc2);
-  drawLine("c_cum",fdata.map(x=>x.d),fdata.map(x=>x.r),"電表讀數",C.pink,true);
-  drawTW(mlabels,fmon.map(x=>x.kwh));
+  drawYoY(fullMon,fmon);
 }
 
 function drawLine(id,labels,vals,label,color,noFill){
@@ -307,43 +365,53 @@ function drawLine(id,labels,vals,label,color,noFill){
     backgroundColor:noFill?"transparent":grad(ctx,color+"55",color+"05"),fill:!noFill,tension:.32,
     pointRadius:2,pointHoverRadius:5,borderWidth:2.2}]},options:baseOpts()});
 }
-function drawBar(id,labels,vals,label,color){
-  const ctx=$(id).getContext("2d");if(charts[id])charts[id].destroy();
-  charts[id]=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label,data:vals,
-    backgroundColor:grad(ctx,color+"cc",color+"33"),borderRadius:5,borderSkipped:false}]},options:baseOpts()});
+
+// 每月用電度數（淺灰＝資料不完整的月份），滑鼠移上去同時顯示金額
+function drawKwh(labels,vals,amts,incomplete){
+  const ctx=$("c_kwh").getContext("2d");if(charts.kwh)charts.kwh.destroy();
+  const normal=grad(ctx,C.acc+"cc",C.acc+"33");
+  const bg=vals.map((v,i)=>incomplete[i]?"rgba(138,151,194,.35)":normal);
+  charts.kwh=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"用電 (度)",data:vals,backgroundColor:bg,borderRadius:5,borderSkipped:false}]},
+    options:baseOpts({plugins:{legend:{labels:{color:C.dim,font:{size:11}}},
+      tooltip:{backgroundColor:"#0c1226",borderColor:C.grid,borderWidth:1,titleColor:C.txt,bodyColor:C.txt,
+        callbacks:{label:(c)=>{const i=c.dataIndex;return [`用電：${fmt(vals[i],1)} 度`,`電費：$${fmt(amts[i],0)}`];}}}}})});
 }
-function drawTW(labels,vals){
-  const ctx=$("c_tw").getContext("2d");if(charts.tw)charts.tw.destroy();
-  const line=v=>({type:"line",label:"",data:labels.map(()=>v),borderWidth:1.5,borderDash:[6,5],pointRadius:0,fill:false});
-  charts.tw=new Chart(ctx,{type:"bar",data:{labels,datasets:[
-    {type:"bar",label:"我的用電 (度)",data:vals,backgroundColor:grad(ctx,C.acc+"cc",C.acc+"22"),borderRadius:5},
-    Object.assign(line(TW_AVG),{label:`全台年均 ${TW_AVG}度`,borderColor:C.warn}),
-    Object.assign(line(TW_SUMMER),{label:`全台夏月 ${TW_SUMMER}度`,borderColor:C.pink}),
-    Object.assign(line(TW_OFF),{label:`全台非夏月 ${TW_OFF}度`,borderColor:C.acc2}),
+
+// 今年 vs 去年同月
+function drawYoY(fullMonArr,dispMon){
+  const ctx=$("c_yoy").getContext("2d");if(charts.yoy)charts.yoy.destroy();
+  const byM=new Map(fullMonArr.map(x=>[x.m,x.kwh]));
+  const labels=dispMon.map(x=>x.m);
+  const curVals=dispMon.map(x=>x.kwh);
+  const prevVals=dispMon.map(x=>{
+    const [y,mo]=x.m.split("-");
+    const key=(+y-1)+"-"+mo;
+    return byM.has(key)?byM.get(key):null;
+  });
+  charts.yoy=new Chart(ctx,{type:"bar",data:{labels,datasets:[
+    {label:"今年 (度)",data:curVals,backgroundColor:grad(ctx,C.acc+"cc",C.acc+"33"),borderRadius:5},
+    {label:"去年同月 (度)",data:prevVals,backgroundColor:grad(ctx,C.dim+"aa",C.dim+"22"),borderRadius:5},
   ]},options:baseOpts()});
 }
 
 // 從 Notion（透過 Cloudflare Worker）讀取資料
 async function loadData(){
-  const st=$("srcStatus"), hint=$("setupHint"), live=$("liveTxt");
-  if(!WORKER_URL){
-    LIVE=null; live.textContent="顯示快照資料";
-    st.style.color="var(--warn)"; st.textContent="目前顯示內建快照（尚未連動 Notion）";
-    hint.innerHTML="💡 想讓頁面自動顯示 Notion 最新資料？依照另附的設定教學架好 Cloudflare Worker 後，把網址填進 index.html 最上方的 <b>WORKER_URL</b> 即可。";
-    render(); return;
-  }
-  st.style.color="var(--dim)"; st.textContent="讀取 Notion 中…"; live.textContent="連線中…";
+  const st=$("srcStatus"), live=$("liveTxt"), stale=$("staleBanner");
+  st.textContent="讀取 Notion 中…"; live.textContent="連線中…";
   try{
     const res=await fetch(WORKER_URL,{cache:"no-store"});
     if(!res.ok) throw new Error("HTTP "+res.status);
     const j=await res.json();
     if(!Array.isArray(j)||!j.length) throw new Error("無資料");
     LIVE=j.map(o=>({d:o.d,r:+o.r}));
-    st.style.color="var(--accent2)"; st.textContent=`✓ 已連動 Notion（${LIVE.length} 筆 · ${new Date().toLocaleTimeString("zh-TW")} 更新）`;
-    live.textContent="已連動 Notion"; hint.textContent="";
+    st.textContent=`✓ 已連動 Notion（${LIVE.length} 筆 · ${new Date().toLocaleTimeString("zh-TW")} 更新）`;
+    live.textContent="已連動 Notion";
+    stale.className="banner bad"; stale.innerHTML="";
   }catch(e){
     LIVE=null; live.textContent="顯示快照資料";
-    st.style.color="var(--pink)"; st.textContent="⚠️ 讀取 Notion 失敗，改顯示內建快照（"+e.message+"）";
+    st.textContent="⚠️ 讀取 Notion 失敗，改顯示內建快照";
+    stale.className="banner bad show";
+    stale.innerHTML=`⚠️ 目前顯示的是離線快照資料（只到 ${BASE[BASE.length-1][0]}，已經過時），即時連線失敗（${e.message}），數字僅供參考，請稍後按「重新整理」再試一次。`;
   }
   render();
 }
