@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電費網頁 · 連動 Notion 設定教學</title>
+<style>
+  body{font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,sans-serif;max-width:720px;margin:0 auto;padding:40px 22px 80px;line-height:1.75;color:#1a1a1a;background:#fff}
+  h1{font-size:26px;border-bottom:2px solid #eee;padding-bottom:12px}
+  h2{font-size:20px;margin-top:38px}
+  h3{font-size:16px;margin-top:26px}
+  code{background:#f4f4f6;padding:2px 6px;border-radius:5px;font-size:90%;word-break:break-all}
+  pre{background:#f4f4f6;padding:12px 14px;border-radius:8px;overflow:auto;font-size:13px}
+  blockquote{border-left:4px solid #ccc;background:#fafafa;margin:16px 0;padding:10px 16px;color:#555}
+  ol,ul{padding-left:22px}
+  li{margin:7px 0}
+  .tag{display:inline-block;background:#1a1a1a;color:#fff;border-radius:5px;padding:1px 9px;font-size:13px;margin-right:6px}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px}
+  th,td{border:1px solid #ddd;padding:8px 10px;text-align:left}
+  th{background:#f4f4f6}
+</style>
+</head>
+<body>
+
+<h1>電費網頁 連動 Notion 設定教學</h1>
+
+<blockquote>
+目標：讓公開網頁自動顯示你 Notion「電表紀錄」的最新資料。<br>
+原理：因為公開網頁不能直接拿你的 Notion 密鑰（會外洩），所以中間架一個免費的小程式（Cloudflare Worker）幫忙安全地讀取。全程用網頁點選，不用寫程式指令。<br>
+時間：約 15 分鐘，只需設定一次。
+</blockquote>
+
+<p>共三大步：<b>① 開通 Notion 整合 → ② 架 Cloudflare Worker → ③ 把網址貼回網頁</b>。</p>
+
+<h2><span class="tag">第一步</span>開通 Notion 整合（拿到密鑰）</h2>
+<ol>
+  <li>用電腦瀏覽器到 <code>https://www.notion.so/my-integrations</code>，登入你的帳號。</li>
+  <li>點「<b>New integration</b>（新整合）」。名稱隨意打，例如 <code>電費網頁</code>，類型選「Internal（內部）」，按建立。</li>
+  <li>建立後會看到一組「<b>Internal Integration Secret</b>」，按 Show / Copy 複製。它長得像 <code>ntn_xxxxxxxx...</code>。<b>先貼到記事本暫存，等下要用。</b></li>
+  <li>回到你的「電表紀錄」資料庫頁面，點右上角「<b>•••</b>」→「<b>連線 / Connections</b>」→ 搜尋剛剛建立的 <code>電費網頁</code> 並加入。<br>（這步是授權那個整合可以讀這個資料庫，沒做的話會讀不到。）</li>
+</ol>
+
+<h2><span class="tag">第二步</span>架 Cloudflare Worker（免費中介）</h2>
+<ol>
+  <li>到 <code>https://dash.cloudflare.com</code> 註冊一個免費帳號並登入。</li>
+  <li>左側選「<b>Workers &amp; Pages</b>」，按右上角藍色的「<b>Create application</b>（建立應用程式）」。</li>
+  <li>出現「<b>Ship something new</b>」面板，選最中間那個「<b>Start with Hello World!</b>」。<br>（不要選 Connect GitHub / GitLab；那是別種用途。）</li>
+  <li>幫它取個名字，例如 <code>dianfei</code>，下一步按「<b>Deploy</b>（部署）」，先部署一個內建的範例 Worker。</li>
+  <li>部署完成後，按「<b>Edit code</b>（編輯程式碼）」進入線上編輯器。把編輯器裡原本的範例內容<b>全部刪除</b>，改貼上附檔 <code>notion-worker.js</code> 的<b>全部內容</b>，再按右上「<b>Deploy</b>」。</li>
+  <li>回到這個 Worker 的「<b>Settings</b>」→「<b>Variables and Secrets</b>（變數）」，新增兩個變數後按 Deploy：
+    <table>
+      <tr><th>名稱（Name）</th><th>值（Value）</th><th>類型</th></tr>
+      <tr><td><code>NOTION_TOKEN</code></td><td>你第一步複製的密鑰 <code>ntn_...</code></td><td>Secret（加密）</td></tr>
+      <tr><td><code>DATABASE_ID</code></td><td><code>103e030c785f48bb8ccaa4b22a3d0c79</code></td><td>Text（一般）</td></tr>
+    </table>
+  </li>
+  <li>找出這個 Worker 的網址（長得像 <code>https://dianfei.你的帳號.workers.dev</code>）並複製。新版介面通常在：
+    <ul>
+      <li>Worker 頁面點「<b>Settings</b>（設定）」分頁 →「<b>Domains &amp; Routes</b>（網域與路由）」區，會列出 <code>...workers.dev</code> 的網址。</li>
+      <li>若該區是空的或有「<b>Enable</b>」按鈕，代表 workers.dev 網址尚未開啟，按下去啟用即可。</li>
+      <li>也可能在「<b>Overview</b>（概覽）」頁面上有「<b>Visit</b>」按鈕或直接顯示網址。</li>
+    </ul>
+  </li>
+  <li>（測試）直接用瀏覽器打開這個網址，應該會看到一長串 <code>[{"d":"2024-05-20","r":2244.4}, ...]</code> 的資料，就表示成功了。若看到 error，多半是密鑰沒貼對或資料庫沒加入整合（回第一步第 4 點檢查）。</li>
+</ol>
+
+<h2><span class="tag">第三步</span>把網址貼回網頁</h2>
+<ol>
+  <li>用文字編輯器打開 <code>index.html</code>，找到最上面這一行（大約第 156 行）：
+    <pre>const WORKER_URL = "";</pre>
+  </li>
+  <li>把你的 Worker 網址貼進去，變成：
+    <pre>const WORKER_URL = "https://dianfei.你的帳號.workers.dev";</pre>
+  </li>
+  <li>存檔，重新上傳到 GitHub（或重新整理本機檔案）。</li>
+</ol>
+
+<blockquote>
+完成後，網頁開啟時會自動讀 Notion 最新資料，右上角會顯示「<b>已連動 Notion</b>」。<br>
+之後流程：<b>在 Notion（手機或電腦）新增抄表 → 回網頁按「🔄 重新整理」→ 圖表立刻更新。</b>手機、電腦看到的都是同一份雲端資料。
+</blockquote>
+
+<h2>常見問題</h2>
+<h3>網頁右上顯示「讀取 Notion 失敗」？</h3>
+<ul>
+  <li>先單獨打開 Worker 網址看是不是有資料。沒有的話問題在 Worker（密鑰 / 資料庫授權）。</li>
+  <li>確認 <code>DATABASE_ID</code> 沒打錯、Notion 資料庫已加入整合連線。</li>
+</ul>
+<h3>安全嗎？</h3>
+<ul>
+  <li>密鑰只存在 Cloudflare（加密），不會出現在公開網頁原始碼裡。</li>
+  <li>這個 Worker 只能「讀」，不能改你的 Notion。要新增 / 修改資料一律在 Notion 操作。</li>
+  <li>提醒：公開網址任何人拿到都看得到你的電費數字（但看不到你的 Notion 帳號或其他內容）。</li>
+</ul>
+
+</body>
+</html>
